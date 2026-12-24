@@ -1,0 +1,252 @@
+# ChatterBox — Development Plan
+
+A step-by-step development plan for building a real-time chat application ("ChatterBox") with React.
+
+---
+
+## 1. Overview
+
+**Project:** ChatterBox — a real-time chat application built with React.
+**Goal:** Enable users to create accounts, join chat rooms, send messages in real time, and manage their profiles.
+
+---
+
+## 2. Pages
+
+### 2.1 Login / Signup Page
+
+| Aspect | Details |
+|--------|---------|
+| **Purpose** | Authentication entry point. New users create an account; returning users sign in. |
+| **Main Features** | - Toggle between Login and Signup modes- Email + password form- "Forgot password" link- Social login buttons (Google, GitHub) — optional |
+| **Form Validations** | - Email: valid format (regex)- Password: min 8 characters, at least 1 uppercase, 1 number- Confirm password: must match password (signup only)- Username: min 3 chars, alphanumeric (signup only) |
+
+### 2.2 Chat Rooms List Page (Dashboard)
+
+| Aspect | Details |
+|--------|---------|
+| **Purpose** | Landing page after login. Shows all available chat rooms and the user's active conversations. |
+| **Main Features** | - Grid/list of chat rooms with name, member count, last message preview- "Create Room" button- Search/filter rooms- Direct messages section- User avatar + logout in header |
+| **Form Validations** | - Room name: required, min 3 chars (create room modal) |
+
+### 2.3 Chat Room Page
+
+| Aspect | Details |
+|--------|---------|
+| **Purpose** | The core chat interface. Real-time message exchange within a room. |
+| **Main Features** | - Message list with auto-scroll to latest- Message input box with send button- Typing indicators- Online/offline user list (sidebar)- Message timestamps- Emoji picker — optional- File/image sharing — optional |
+| **Form Validations** | - Message: required, max 2000 chars- Prevent empty messages (whitespace only) |
+
+### 2.4 Profile Page
+
+| Aspect | Details |
+|--------|---------|
+| **Purpose** | View and edit the current user's profile. |
+| **Main Features** | - Display avatar, username, email, bio- Edit profile form- Change password section- Logout button |
+| **Form Validations** | - Username: min 3 chars, alphanumeric, unique- Bio: max 200 chars- Current password required to change password- New password: min 8 chars, complexity rules |
+
+### 2.5 NotFound Page (404)
+
+| Aspect | Details |
+|--------|---------|
+| **Purpose** | Handle invalid routes gracefully. |
+| **Main Features** | - "Page not found" message- Link back to dashboard |
+
+---
+
+## 3. Reusable UI Components
+
+| Component | Description | Used On |
+|-----------|-------------|---------|
+| `Button` | Primary, secondary, danger variants | All pages |
+| `Input` | Text input with label, error state | Login, Signup, Profile, Chat |
+| `Avatar` | User profile picture with fallback initials | Rooms list, Chat, Profile |
+| `MessageBubble` | Single chat message (own vs. other styling) | Chat Room |
+| `RoomCard` | Chat room preview card | Dashboard |
+| `Modal` | Generic dialog (create room, confirm delete) | Dashboard, Chat |
+| `Header` / `Navbar` | App header with nav links, user menu | All authenticated pages |
+| `Spinner` / `Loader` | Loading state indicator | All pages |
+| `TypingIndicator` | Animated "user is typing..." | Chat Room |
+| `ProtectedRoute` | Route wrapper requiring authentication | App router |
+
+---
+
+## 4. Navigation & User Flow
+
+```
+┌─────────────┐     login      ┌──────────────────┐
+│   Login /   │ ─────────────▶ │  Chat Rooms      │
+│   Signup    │                │  (Dashboard)     │
+└─────────────┘                └────────┬─────────┘
+       │                               │
+       │  already logged in            │ select room
+       ▼                               ▼
+┌─────────────┐                ┌──────────────────┐
+│  Chat Rooms │                │   Chat Room      │
+│  (Dashboard)│                │   Page           │
+└─────────────┘                └────────┬─────────┘
+                                       │
+                       ┌───────────────┼───────────────┐
+                       │               │               │
+                       ▼               ▼               ▼
+                ┌──────────┐   ┌──────────┐   ┌──────────┐
+                │ Profile  │   │  Rooms   │   │  404     │
+                │ Page     │   │  List    │   │  Page    │
+                └──────────┘   └──────────┘   └──────────┘
+```
+
+**Flow summary:**
+1. User lands on **Login/Signup** → authenticates → redirected to **Dashboard**
+2. User selects a room from **Dashboard** → navigates to **Chat Room**
+3. User can navigate to **Profile** from the header menu
+4. Invalid URLs → **404 NotFound**
+5. Logout from any page → back to **Login**
+
+---
+
+## 5. Functional Requirements & Validations
+
+### Authentication
+- Email/password signup and login
+- JWT or session-based auth token stored securely
+- Protected routes redirect unauthenticated users to login
+
+### Chat Rooms
+- Create, list, join rooms
+- Real-time message delivery (WebSocket or Firebase)
+- Message history persistence
+
+### Profile
+- Update username, avatar, bio
+- Change password with current-password verification
+
+### Validation Rules Summary
+
+| Field | Rules |
+|-------|-------|
+| Email | Valid format, required |
+| Password | Min 8 chars, 1 uppercase, 1 number |
+| Username | Min 3 chars, alphanumeric, unique |
+| Message | Required, max 2000 chars, no whitespace-only |
+| Bio | Max 200 chars |
+| Room name | Required, min 3 chars |
+
+---
+
+## 6. Suggested Project Folder Structure
+
+```
+chatterbox/
+├── public/
+│   └── favicon.ico
+├── src/
+│   ├── components/
+│   │   ├── ui/              # Reusable base components
+│   │   │   ├── Button.jsx
+│   │   │   ├── Input.jsx
+│   │   │   ├── Avatar.jsx
+│   │   │   ├── Modal.jsx
+│   │   │   └── Spinner.jsx
+│   │   ├── chat/            # Chat-specific components
+│   │   │   ├── MessageBubble.jsx
+│   │   │   ├── MessageInput.jsx
+│   │   │   ├── TypingIndicator.jsx
+│   │   │   └── RoomCard.jsx
+│   │   └── layout/
+│   │       ├── Header.jsx
+│   │       └── ProtectedRoute.jsx
+│   ├── pages/
+│   │   ├── Login.jsx
+│   │   ├── Signup.jsx
+│   │   ├── Dashboard.jsx
+│   │   ├── ChatRoom.jsx
+│   │   ├── Profile.jsx
+│   │   └── NotFound.jsx
+│   ├── hooks/
+│   │   ├── useAuth.js
+│   │   ├── useChat.js
+│   │   └── useForm.js
+│   ├── services/
+│   │   ├── api.js           # API client
+│   │   └── socket.js        # WebSocket client
+│   ├── context/
+│   │   ├── AuthContext.jsx
+│   │   └── ChatContext.jsx
+│   ├── utils/
+│   │   ├── validation.js
+│   │   └── constants.js
+│   ├── App.jsx
+│   ├── main.jsx
+│   └── index.css
+├── package.json
+├── vite.config.js
+└── README.md
+```
+
+---
+
+## 7. Technologies Required
+
+| Category | Technology | Purpose |
+|----------|-----------|---------|
+| **Framework** | React 18 + Vite | UI library and build tooling |
+| **Routing** | React Router v6 | Page navigation |
+| **State Management** | React Context API (or Zustand/Redux Toolkit) | Global auth + chat state |
+| **Real-time** | Socket.io-client **or** Firebase Realtime | Live messaging |
+| **Backend (BaaS option)** | Firebase (Auth + Firestore) **or** custom Node/Express API | Auth, database, server logic |
+| **Styling** | CSS Modules, Tailwind CSS, or Material UI | Styling solution |
+| **Form Handling** | React Hook Form + Zod | Form state + validation |
+| **Testing** | Vitest + React Testing Library | Unit and component tests |
+| **HTTP Client** | Axios or Fetch | API requests |
+
+**Recommended stack for fastest MVP:** React + Vite + Firebase (auth, Firestore, realtime) + Tailwind CSS + React Hook Form + Zod.
+
+---
+
+## 8. Development & Testing Order
+
+### Phase 1: Setup & Foundation
+1. Scaffold project with Vite + React
+2. Configure routing (React Router) with placeholder pages
+3. Set up styling solution (Tailwind or CSS Modules)
+4. Build reusable UI components (Button, Input, Avatar, Modal, Spinner)
+
+### Phase 2: Authentication
+5. Implement Login and Signup pages with form validation
+6. Set up auth context and protected routes
+7. **Test:** Form validations, redirect logic, protected routes
+
+### Phase 3: Dashboard & Rooms
+8. Build Dashboard page with room list
+9. Implement Create Room modal
+10. **Test:** Room listing, creation, search/filter
+
+### Phase 4: Chat (Core Feature)
+11. Build Chat Room page with message list and input
+12. Integrate real-time layer (WebSocket/Firebase)
+13. Add typing indicators and online status
+14. **Test:** Message send/receive, real-time sync, auto-scroll
+
+### Phase 5: Profile & Polish
+15. Build Profile page with edit functionality
+16. Add 404 NotFound page
+17. Implement logout flow
+18. **Test:** Profile updates, password change, 404 handling
+
+### Phase 6: Testing & Deployment
+19. Write unit tests for components and hooks
+20. Write integration tests for auth and chat flows
+21. Cross-browser testing
+22. Deploy (Vercel, Netlify, or Firebase Hosting)
+
+---
+
+## 9. Testing Checklist
+
+| Area | What to Test |
+|------|-------------|
+| **Auth** | Login/signup validation, token storage, protected route redirect |
+| **Forms** | All validation rules (email, password, username, message length) |
+| **Chat** | Send message, receive message, real-time updates, auto-scroll |
+| **Navigation** | All routes accessible, 404 page, logout flow |
+| **Components** | Button variants, input errors, modal open/close |
